@@ -1,0 +1,59 @@
+15:16:37.807 [main] DEBUG o.s.c.a.AnnotationConfigApplicationContext -- Refreshing org.springframework.context.annotation.AnnotationConfigApplicationContext@7ee955a8
+15:16:37.831 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'org.springframework.context.annotation.internalConfigurationAnnotationProcessor'
+15:16:37.891 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\controller\GymFacade.class]
+15:16:37.894 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\dao\impl\TraineeDaoImp.class]
+15:16:37.895 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\dao\impl\TrainerDaoImp.class]
+15:16:37.896 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\dao\impl\TrainingDaoImp.class]
+15:16:37.899 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\service\impl\TraineeServiceImpl.class]
+15:16:37.900 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\service\impl\TrainerServiceImpl.class]
+15:16:37.900 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\service\impl\TrainingServiceImpl.class]
+15:16:37.907 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\storage\DataLoaderProcessor.class]
+15:16:37.907 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\util\PasswordGenerator.class]
+15:16:37.907 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\util\UsernameGenerator.class]
+15:16:37.908 [main] DEBUG o.s.c.a.ClassPathBeanDefinitionScanner -- Identified candidate component class: file [C:\Desktop\gym-crm\build\classes\java\main\com\gymcrm\view\ConsoleView.class]
+15:16:38.054 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'propertySourcesPlaceholderConfigurer'
+15:16:38.063 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'org.springframework.context.event.internalEventListenerProcessor'
+15:16:38.064 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'org.springframework.context.event.internalEventListenerFactory'
+15:16:38.066 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'org.springframework.context.annotation.internalAutowiredAnnotationProcessor'
+15:16:38.069 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'dataLoaderProcessor'
+15:16:38.289 [main] DEBUG o.s.c.e.PropertySourcesPropertyResolver -- Found key 'app.data.file' in PropertySource 'environmentProperties' with value of type String
+15:16:38.361 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'appConfig'
+15:16:38.362 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'gymFacade'
+15:16:38.374 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'traineeServiceImpl'
+15:16:38.377 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'traineeDaoImp'
+15:16:38.387 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'traineeStorage'
+15:16:38.536 [main] INFO  c.gymcrm.storage.DataLoaderProcessor -- Archivo de datos leído: DataGym.json
+15:16:38.539 [main] INFO  c.gymcrm.storage.DataLoaderProcessor -- Cargados 2 Trainees
+15:16:38.540 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'usernameGenerator'
+15:16:38.542 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'trainerDaoImp'
+15:16:38.545 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'trainerStorage'
+15:16:38.546 [main] INFO  c.gymcrm.storage.DataLoaderProcessor -- Cargados 2 Trainers
+15:16:38.547 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'passwordGenerator'
+15:16:38.560 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'trainerServiceImpl'
+15:16:38.562 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'trainingServiceImpl'
+15:16:38.563 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'trainingDaoImp'
+15:16:38.564 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'trainingStorage'
+15:16:38.565 [main] INFO  c.gymcrm.storage.DataLoaderProcessor -- Cargados 2 Trainings
+15:16:38.566 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Autowiring by type from bean name 'gymFacade' via constructor to bean named 'traineeServiceImpl'
+15:16:38.566 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Autowiring by type from bean name 'gymFacade' via constructor to bean named 'trainerServiceImpl'
+15:16:38.566 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Autowiring by type from bean name 'gymFacade' via constructor to bean named 'trainingServiceImpl'
+15:16:38.567 [main] DEBUG o.s.b.f.s.DefaultListableBeanFactory -- Creating shared instance of singleton bean 'consoleView'
+15:17:22.376 [main] DEBUG com.gymcrm.dao.impl.TraineeDaoImp -- Listando todos los Trainees (2 registros)
+15:17:22.378 [main] DEBUG com.gymcrm.dao.impl.TraineeDaoImp -- Listando todos los Trainees (2 registros)
+15:17:22.378 [main] DEBUG com.gymcrm.dao.impl.TrainerDaoImp -- Listando todos los Trainer (2 registros)
+15:17:22.462 [main] INFO  com.gymcrm.dao.impl.TraineeDaoImp -- Trainee creado exitosamente con ID: 3
+15:17:22.462 [main] INFO  c.g.service.impl.TraineeServiceImpl -- Perfil de Trainee creado: ID 3, username Fernanda.Bracho
+15:18:05.741 [main] DEBUG com.gymcrm.dao.impl.TrainerDaoImp -- Listando todos los Trainer (2 registros)
+15:18:05.742 [main] DEBUG com.gymcrm.dao.impl.TraineeDaoImp -- Listando todos los Trainees (3 registros)
+15:18:05.742 [main] DEBUG com.gymcrm.dao.impl.TrainerDaoImp -- Listando todos los Trainer (2 registros)
+15:18:05.743 [main] INFO  com.gymcrm.dao.impl.TrainerDaoImp -- Trainer creado exitosamente con ID: 3
+15:18:05.743 [main] INFO  c.g.service.impl.TrainerServiceImpl -- Perfil de Trainer creado: ID 3, username Angel.Gaytan
+15:18:24.690 [main] DEBUG c.g.service.impl.TrainerServiceImpl -- Consultando Trainer con ID 5
+15:18:24.691 [main] DEBUG com.gymcrm.dao.impl.TrainerDaoImp -- Buscando Trainer con ID: 5
+15:18:24.693 [main] INFO  com.gymcrm.dao.impl.TrainerDaoImp -- No se encontrÃ³ ningÃºn Trainer con ID: 5
+15:18:28.964 [main] DEBUG c.g.service.impl.TrainerServiceImpl -- Consultando Trainer con ID 3
+15:18:28.965 [main] DEBUG com.gymcrm.dao.impl.TrainerDaoImp -- Buscando Trainer con ID: 3
+15:18:28.965 [main] INFO  com.gymcrm.dao.impl.TrainerDaoImp -- Trainer encontrado con ID 3: Angel Gaytan (Angel.Gaytan)
+15:18:44.374 [main] DEBUG c.g.service.impl.TrainingServiceImpl -- Consultando todos los Training
+15:18:44.375 [main] DEBUG com.gymcrm.dao.impl.TrainingDaoImp -- Listando todos los Training (2 registros)
+15:19:27.093 [main] DEBUG o.s.c.a.AnnotationConfigApplicationContext -- Closing org.springframework.context.annotation.AnnotationConfigApplicationContext@7ee955a8, started on Tue Dec 01 15:16:37 CST 2026
