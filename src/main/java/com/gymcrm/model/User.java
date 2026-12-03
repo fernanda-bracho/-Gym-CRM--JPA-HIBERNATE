@@ -1,72 +1,43 @@
 package com.gymcrm.model;
 
- public abstract class User {
-     private String firstName;
-     private String lastName;
-     private String username;
-     private String password;
-     private boolean isActive;
-    private Integer userId;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-      protected User (String firstName, String lastName, String username,String password,boolean isActive,Integer userId){
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.username = username;
-        this.password = password;
-        this.isActive = isActive;
-        this.userId = userId;
-      }
+@Entity
+@Table(name = "users")
+@Getter
+@Setter
+@NoArgsConstructor
+public class User {
 
-      protected User (){}
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-     public String getFirstName() {
-         return firstName;
-     }
+    @NotBlank
+    @Column(name = "first_name", nullable = false)
+    private String firstName;
 
-     public String getLastName() {
-         return lastName;
-     }
+    @NotBlank
+    @Column(name = "last_name", nullable = false)
+    private String lastName;
 
-     public String getPassword() {
-         return password;
-     }
+    @NotBlank
+    @Column(nullable = false, unique = true)
+    private String username;
 
-     public String getUsername() {
-         return username;
-     }
+    @NotBlank
+    @Column(nullable = false)
+    private String password;
 
-     public Integer getUserId() {
-         return userId;
-     }
-
-     public boolean isActive() {
-         return isActive;
-     }
-
-     public void setActive(boolean active) {
-         isActive = active;
-     }
-
-     public void setFirstName(String firstName) {
-         this.firstName = firstName;
-     }
-
-     public void setLastName(String lastName) {
-         this.lastName = lastName;
-     }
-
-     public void setPassword(String password) {
-         this.password = password;
-     }
-
-     public void setUsername(String username) {
-         this.username = username;
-     }
-
-     public void setUserId(Integer userId) {
-         this.userId = userId;
-     }
-
-     public void mensaje(){}
-
- }
+    @Column(name = "is_active", nullable = false)
+    private boolean active;
+}

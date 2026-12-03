@@ -1,92 +1,125 @@
 package com.gymcrm.service.impl;
 
+import com.gymcrm.TestData;
 import com.gymcrm.dao.TrainerDao;
+import com.gymcrm.dao.TrainingTypeDao;
 import com.gymcrm.model.Trainer;
-import com.gymcrm.util.PasswordGenerator;
-import com.gymcrm.util.UsernameGenerator;
-import org.junit.jupiter.api.BeforeEach;
+import com.gymcrm.model.TrainingType;
+import com.gymcrm.service.AuthenticationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TrainerServiceImplTest {
 
+    private static final String USERNAME = "Ana.Lopez";
+    private static final String PASSWORD = "abcdefghij";
+    private static final TrainingType YOGA = new TrainingType(1L, "Yoga");
+
     @Mock
     private TrainerDao trainerDao;
     @Mock
-    private UsernameGenerator usernameGenerator;
+    private TrainingTypeDao trainingTypeDao;
     @Mock
-    private PasswordGenerator passwordGenerator;
-
+    private AuthenticationService authenticationService;
+    @Mock
+    private UserAccountSupport accountSupport;
+    @InjectMocks
     private TrainerServiceImpl service;
 
-    @BeforeEach
-    void setUp() {
-        service = new TrainerServiceImpl();
-        service.setTrainerDao(trainerDao);
-        service.setUsernameGenerator(usernameGenerator);
-        service.setPasswordGenerator(passwordGenerator);
-    }
-
-    private Trainer newTrainer() {
-        Trainer trainer = new Trainer();
-        trainer.setFirstName("Ana");
-        trainer.setLastName("Lopez");
-        return trainer;
-    }
-
     @Test
-    void create_assignsIdUsernamePasswordAndActive() {
-        Trainer trainer = newTrainer();
-        when(trainerDao.toList()).thenReturn(List.of());
-        when(usernameGenerator.generate("Ana", "Lopez")).thenReturn("Ana.Lopez");
-        when(passwordGenerator.generate()).thenReturn("abcdefghij");
+    void create_resolvesTheSpecializationAndSaves() {
+        Trainer trainer = TestData.trainer("Ana", "Lopez", new TrainingType(1L, "ignored"));
+        when(trainingTypeDao.findById(1L)).thenReturn(Optional.of(YOGA));
+        when(trainerDao.save(trainer)).thenReturn(trainer);
 
         Trainer result = service.create(trainer);
 
-        assertEquals(1, result.getUserId());
-        assertEquals("Ana.Lopez", result.getUsername());
-        assertEquals("abcdefghij", result.getPassword());
-        assertTrue(result.isActive());
-        verify(trainerDao).create(trainer);
+        verify(accountSupport).initializeNewUser(trainer.getUser());
+        assertSame(YOGA, result.getSpecialization());
     }
 
     @Test
-    void create_whenNull_throwsAndDoesNotTouchDao() {
+    void create_withoutSpecialization_throws() {
+        Trainer trainer = TestData.trainer("Ana", "Lopez", null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
+        verify(trainerDao, never()).save(any());
+    }
+
+    @Test
+    void create_withUnknownSpecialization_throws() {
+        Trainer trainer = TestData.trainer("Ana", "Lopez", new TrainingType(99L, "Boxing"));
+        when(trainingTypeDao.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(trainer));
+        verify(trainerDao, never()).save(any());
+    }
+
+    @Test
+    void create_withNull_throws() {
         assertThrows(IllegalArgumentException.class, () -> service.create(null));
-        verifyNoInteractions(trainerDao);
     }
 
     @Test
-    void update_delegatesToDao() {
-        Trainer trainer = newTrainer();
+    void getByUsername_authenticatesAndReturnsTheTrainer() {
+        Trainer trainer = TestData.trainer("Ana", "Lopez", YOGA);
+        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
 
-        service.update(trainer);
+        assertSame(trainer, service.getByUsername(USERNAME, PASSWORD));
+    }
 
+    @Test
+    void changePassword_delegatesAndPersists() {
+        Trainer trainer = TestData.trainer("Ana", "Lopez", YOGA);
+        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
+
+        service.changePassword(USERNAME, PASSWORD, "newPassword1");
+
+        verify(accountSupport).changePassword(trainer.getUser(), "newPassword1");
         verify(trainerDao).update(trainer);
     }
 
     @Test
-    void select_returnsDaoResult() {
-        Trainer trainer = newTrainer();
-        when(trainerDao.search(1)).thenReturn(Optional.of(trainer));
+    void update_changesNamesButNotTheSpecialization() {
+        Trainer trainer = TestData.trainer("Ana", "Lopez", YOGA);
+        Trainer changes = TestData.trainer("Anita", "Gomez", new TrainingType(2L, "Zumba"));
+        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
+        when(trainerDao.update(trainer)).thenReturn(trainer);
 
-        assertEquals(Optional.of(trainer), service.select(1));
+        Trainer result = service.update(USERNAME, PASSWORD, changes);
+
+        verify(accountSupport).updateNames(trainer.getUser(), changes.getUser());
+        assertSame(YOGA, result.getSpecialization());
     }
 
     @Test
-    void selectAll_returnsDaoList() {
-        List<Trainer> trainers = List.of(newTrainer());
-        when(trainerDao.toList()).thenReturn(trainers);
+    void update_withNullChanges_throws() {
+        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD))
+                .thenReturn(TestData.trainer("Ana", "Lopez", YOGA));
 
-        assertEquals(trainers, service.selectAll());
+        assertThrows(IllegalArgumentException.class, () -> service.update(USERNAME, PASSWORD, null));
+    }
+
+    @Test
+    void toggleActive_delegatesAndPersists() {
+        Trainer trainer = TestData.trainer("Ana", "Lopez", YOGA);
+        when(authenticationService.authenticateTrainer(USERNAME, PASSWORD)).thenReturn(trainer);
+
+        service.toggleActive(USERNAME, PASSWORD);
+
+        verify(accountSupport).toggleActive(trainer.getUser());
+        verify(trainerDao).update(trainer);
     }
 }

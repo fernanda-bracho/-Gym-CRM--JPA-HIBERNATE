@@ -1,15 +1,12 @@
 package com.gymcrm;
 
-import com.gymcrm.config.AppConfig;
-import com.gymcrm.view.ConsoleView;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+@SpringBootApplication
 public class GymCrmApplication {
 
     public static void main(String[] args) {
-        try (AnnotationConfigApplicationContext context =
-                     new AnnotationConfigApplicationContext(AppConfig.class)) {
-            context.getBean(ConsoleView.class).run();
-        }
+        SpringApplication.run(GymCrmApplication.class, args);
     }
 }

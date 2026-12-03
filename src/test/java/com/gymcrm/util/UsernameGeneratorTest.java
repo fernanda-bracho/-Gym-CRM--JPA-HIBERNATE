@@ -1,81 +1,52 @@
 package com.gymcrm.util;
 
-import com.gymcrm.dao.TraineeDao;
-import com.gymcrm.dao.TrainerDao;
-import com.gymcrm.model.Trainee;
-import com.gymcrm.model.Trainer;
-import org.junit.jupiter.api.BeforeEach;
+import com.gymcrm.dao.UserDao;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
+import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UsernameGeneratorTest {
 
     @Mock
-    private TraineeDao traineeDao;
-    @Mock
-    private TrainerDao trainerDao;
-
+    private UserDao userDao;
+    @InjectMocks
     private UsernameGenerator generator;
 
-    @BeforeEach
-    void setUp() {
-        generator = new UsernameGenerator();
-        generator.setTraineeDao(traineeDao);
-        generator.setTrainerDao(trainerDao);
-    }
+    @Test
+    void generate_whenNoneExists_returnsBaseUsername() {
+        when(userDao.findUsernamesStartingWith("John.Smith")).thenReturn(Set.of());
 
-    private Trainee traineeWithUsername(String username) {
-        Trainee trainee = new Trainee();
-        trainee.setUsername(username);
-        return trainee;
-    }
-
-    private Trainer trainerWithUsername(String username) {
-        Trainer trainer = new Trainer();
-        trainer.setUsername(username);
-        return trainer;
+        assertEquals("John.Smith", generator.generate("John", "Smith"));
     }
 
     @Test
-    void generate_whenNoneTaken_returnsBaseUsername() {
-        // Sin stubs: Mockito devuelve listas vacías por defecto
-        assertEquals("Juan.Perez", generator.generate("Juan", "Perez"));
+    void generate_whenBaseExists_addsSerialOne() {
+        when(userDao.findUsernamesStartingWith("John.Smith")).thenReturn(Set.of("John.Smith"));
+
+        assertEquals("John.Smith1", generator.generate("John", "Smith"));
     }
 
     @Test
-    void generate_whenTakenByTrainee_addsSerialOne() {
-        when(traineeDao.toList()).thenReturn(List.of(traineeWithUsername("Juan.Perez")));
+    void generate_whenSerialsExist_usesNextOne() {
+        when(userDao.findUsernamesStartingWith("John.Smith"))
+                .thenReturn(Set.of("John.Smith", "John.Smith1"));
 
-        assertEquals("Juan.Perez1", generator.generate("Juan", "Perez"));
+        assertEquals("John.Smith2", generator.generate("John", "Smith"));
     }
 
     @Test
-    void generate_whenSeveralTaken_addsNextSerial() {
-        when(traineeDao.toList()).thenReturn(List.of(
-                traineeWithUsername("Juan.Perez"),
-                traineeWithUsername("Juan.Perez1")));
+    void generate_whenThereIsAGap_fillsTheFirstFreeSerial() {
+        when(userDao.findUsernamesStartingWith("John.Smith"))
+                .thenReturn(Set.of("John.Smith", "John.Smith2"));
 
-        assertEquals("Juan.Perez2", generator.generate("Juan", "Perez"));
-    }
-
-    @Test
-    void generate_whenTakenByTrainer_addsSerialOne() {
-        when(trainerDao.toList()).thenReturn(List.of(trainerWithUsername("Juan.Perez")));
-
-        assertEquals("Juan.Perez1", generator.generate("Juan", "Perez"));
-    }
-
-    @Test
-    void generate_whenNameIsNull_throwsException() {
-        assertThrows(IllegalArgumentException.class, () -> generator.generate(null, "Perez"));
-        assertThrows(IllegalArgumentException.class, () -> generator.generate("Juan", null));
+        assertEquals("John.Smith1", generator.generate("John", "Smith"));
     }
 }

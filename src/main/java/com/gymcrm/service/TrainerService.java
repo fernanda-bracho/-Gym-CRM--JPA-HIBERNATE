@@ -2,12 +2,17 @@ package com.gymcrm.service;
 
 import com.gymcrm.model.Trainer;
 
-import java.util.List;
-import java.util.Optional;
-
 public interface TrainerService {
+
+    /** Genera username y password y deja el perfil activo. La especialización debe traer un id válido. */
     Trainer create(Trainer trainer);
-    void update(Trainer trainer);
-    Optional<Trainer> select(int id);
-    List<Trainer> selectAll();
+
+    Trainer getByUsername(String username, String password);
+
+    void changePassword(String username, String oldPassword, String newPassword);
+
+    /** Actualiza nombre y apellido. La especialización es de solo lectura. */
+    Trainer update(String username, String password, Trainer changes);
+
+    void toggleActive(String username, String password);
 }

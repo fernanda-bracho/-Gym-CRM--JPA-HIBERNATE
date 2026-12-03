@@ -1,114 +1,181 @@
 package com.gymcrm.service.impl;
 
+import com.gymcrm.TestData;
 import com.gymcrm.dao.TraineeDao;
+import com.gymcrm.dao.TrainerDao;
 import com.gymcrm.model.Trainee;
-import com.gymcrm.util.PasswordGenerator;
-import com.gymcrm.util.UsernameGenerator;
+import com.gymcrm.model.Trainer;
+import com.gymcrm.model.TrainingType;
+import com.gymcrm.service.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TraineeServiceImplTest {
 
+    private static final String USERNAME = "Juan.Perez";
+    private static final String PASSWORD = "abcdefghij";
+    private static final TrainingType YOGA = new TrainingType(1L, "Yoga");
+
     @Mock
     private TraineeDao traineeDao;
     @Mock
-    private UsernameGenerator usernameGenerator;
+    private TrainerDao trainerDao;
     @Mock
-    private PasswordGenerator passwordGenerator;
-
+    private AuthenticationService authenticationService;
+    @Mock
+    private UserAccountSupport accountSupport;
+    @InjectMocks
     private TraineeServiceImpl service;
+
+    private Trainee trainee;
 
     @BeforeEach
     void setUp() {
-        service = new TraineeServiceImpl();
-        service.setTraineeDao(traineeDao);
-        service.setUsernameGenerator(usernameGenerator);
-        service.setPasswordGenerator(passwordGenerator);
-    }
-
-    private Trainee newTrainee() {
-        Trainee trainee = new Trainee();
-        trainee.setFirstName("Juan");
-        trainee.setLastName("Perez");
-        return trainee;
+        trainee = TestData.trainee("Juan", "Perez");
     }
 
     @Test
-    void create_assignsIdUsernamePasswordAndActive() {
-        Trainee trainee = newTrainee();
-        when(traineeDao.toList()).thenReturn(List.of());
-        when(usernameGenerator.generate("Juan", "Perez")).thenReturn("Juan.Perez");
-        when(passwordGenerator.generate()).thenReturn("abcdefghij");
+    void create_initializesTheUserAndSaves() {
+        when(traineeDao.save(trainee)).thenReturn(trainee);
 
         Trainee result = service.create(trainee);
 
-        assertEquals(1, result.getUserId());
-        assertEquals("Juan.Perez", result.getUsername());
-        assertEquals("abcdefghij", result.getPassword());
-        assertTrue(result.isActive());
-        verify(traineeDao).create(trainee);
+        verify(accountSupport).initializeNewUser(trainee.getUser());
+        assertSame(trainee, result);
     }
 
     @Test
-    void create_idContinuesAfterHighestExisting() {
-        Trainee first = new Trainee();
-        first.setUserId(1);
-        Trainee fifth = new Trainee();
-        fifth.setUserId(5);
-        when(traineeDao.toList()).thenReturn(List.of(first, fifth));
-        when(usernameGenerator.generate("Juan", "Perez")).thenReturn("Juan.Perez");
-        when(passwordGenerator.generate()).thenReturn("abcdefghij");
-
-        Trainee result = service.create(newTrainee());
-
-        assertEquals(6, result.getUserId());
-    }
-
-    @Test
-    void create_whenNull_throwsAndDoesNotTouchDao() {
+    void create_withNull_throws() {
         assertThrows(IllegalArgumentException.class, () -> service.create(null));
-        verifyNoInteractions(traineeDao);
+        verify(traineeDao, never()).save(any());
     }
 
     @Test
-    void update_delegatesToDao() {
-        Trainee trainee = newTrainee();
+    void getByUsername_authenticatesAndReturnsTheTrainee() {
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
 
-        service.update(trainee);
+        assertSame(trainee, service.getByUsername(USERNAME, PASSWORD));
+    }
 
+    @Test
+    void getByUsername_withBadCredentials_propagatesSecurityException() {
+        when(authenticationService.authenticateTrainee(USERNAME, "bad")).thenThrow(new SecurityException("x"));
+
+        assertThrows(SecurityException.class, () -> service.getByUsername(USERNAME, "bad"));
+    }
+
+    @Test
+    void changePassword_delegatesAndPersists() {
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+
+        service.changePassword(USERNAME, PASSWORD, "newPassword1");
+
+        verify(accountSupport).changePassword(trainee.getUser(), "newPassword1");
         verify(traineeDao).update(trainee);
     }
 
     @Test
-    void delete_delegatesToDao() {
-        service.delete(3);
+    void update_copiesProfileDataAndPersists() {
+        Trainee changes = TestData.trainee("Juanito", "Perez");
+        changes.setAddress("New street 1");
+        changes.setDateOfBirth(LocalDate.of(1995, 3, 15));
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(traineeDao.update(trainee)).thenReturn(trainee);
 
-        verify(traineeDao).delete(3);
+        Trainee result = service.update(USERNAME, PASSWORD, changes);
+
+        verify(accountSupport).updateNames(trainee.getUser(), changes.getUser());
+        assertEquals("New street 1", result.getAddress());
+        assertEquals(LocalDate.of(1995, 3, 15), result.getDateOfBirth());
     }
 
     @Test
-    void select_returnsDaoResult() {
-        Trainee trainee = newTrainee();
-        when(traineeDao.search(1)).thenReturn(Optional.of(trainee));
+    void update_withNullChanges_throws() {
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
 
-        assertEquals(Optional.of(trainee), service.select(1));
+        assertThrows(IllegalArgumentException.class, () -> service.update(USERNAME, PASSWORD, null));
     }
 
     @Test
-    void selectAll_returnsDaoList() {
-        List<Trainee> trainees = List.of(newTrainee());
-        when(traineeDao.toList()).thenReturn(trainees);
+    void toggleActive_delegatesAndPersists() {
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
 
-        assertEquals(trainees, service.selectAll());
+        service.toggleActive(USERNAME, PASSWORD);
+
+        verify(accountSupport).toggleActive(trainee.getUser());
+        verify(traineeDao).update(trainee);
+    }
+
+    @Test
+    void deleteByUsername_deletesTheAuthenticatedTrainee() {
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+
+        service.deleteByUsername(USERNAME, PASSWORD);
+
+        verify(traineeDao).delete(trainee);
+    }
+
+    @Test
+    void deleteByUsername_withBadCredentials_neverDeletes() {
+        when(authenticationService.authenticateTrainee(USERNAME, "bad")).thenThrow(new SecurityException("x"));
+
+        assertThrows(SecurityException.class, () -> service.deleteByUsername(USERNAME, "bad"));
+        verify(traineeDao, never()).delete(any());
+    }
+
+    @Test
+    void getUnassignedActiveTrainers_returnsWhatTheDaoFinds() {
+        Trainer luis = TestData.trainer("Luis", "Ramirez", YOGA);
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(trainerDao.findActiveNotAssignedToTrainee(USERNAME)).thenReturn(List.of(luis));
+
+        assertEquals(List.of(luis), service.getUnassignedActiveTrainers(USERNAME, PASSWORD));
+    }
+
+    @Test
+    void updateTrainers_replacesTheWholeList() {
+        Trainer old = TestData.trainer("Luis", "Ramirez", YOGA);
+        Trainer ana = TestData.trainer("Ana", "Lopez", YOGA);
+        trainee.getTrainers().add(old);
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(trainerDao.findByUsername("Ana.Lopez")).thenReturn(Optional.of(ana));
+
+        Set<Trainer> result = service.updateTrainers(USERNAME, PASSWORD, Set.of("Ana.Lopez"));
+
+        assertEquals(Set.of(ana), result);
+        verify(traineeDao).update(trainee);
+    }
+
+    @Test
+    void updateTrainers_withUnknownTrainer_throws() {
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+        when(trainerDao.findByUsername("Nobody.Here")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateTrainers(USERNAME, PASSWORD, Set.of("Nobody.Here")));
+        verify(traineeDao, never()).update(any());
+    }
+
+    @Test
+    void updateTrainers_withNullList_throws() {
+        when(authenticationService.authenticateTrainee(USERNAME, PASSWORD)).thenReturn(trainee);
+
+        assertThrows(IllegalArgumentException.class, () -> service.updateTrainers(USERNAME, PASSWORD, null));
     }
 }

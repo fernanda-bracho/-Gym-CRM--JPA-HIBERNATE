@@ -1,81 +1,88 @@
 package com.gymcrm.service.impl;
 
 import com.gymcrm.dao.TrainerDao;
+import com.gymcrm.dao.TrainingTypeDao;
 import com.gymcrm.model.Trainer;
+import com.gymcrm.model.TrainingType;
+import com.gymcrm.service.AuthenticationService;
 import com.gymcrm.service.TrainerService;
-import com.gymcrm.util.PasswordGenerator;
-import com.gymcrm.util.UsernameGenerator;
+import org.hibernate.Hibernate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 
 @Service
+@Transactional
 public class TrainerServiceImpl implements TrainerService {
 
     private static final Logger log = LoggerFactory.getLogger(TrainerServiceImpl.class);
 
-    private TrainerDao trainerDao;
-    private UsernameGenerator usernameGenerator;
-    private PasswordGenerator passwordGenerator;
+    private final TrainerDao trainerDao;
+    private final TrainingTypeDao trainingTypeDao;
+    private final AuthenticationService authenticationService;
+    private final UserAccountSupport accountSupport;
 
-    @Autowired
-    public void setTrainerDao(TrainerDao trainerDao) {
+    public TrainerServiceImpl(TrainerDao trainerDao, TrainingTypeDao trainingTypeDao,
+                              AuthenticationService authenticationService, UserAccountSupport accountSupport) {
         this.trainerDao = trainerDao;
-    }
-
-    @Autowired
-    public void setUsernameGenerator(UsernameGenerator usernameGenerator) {
-        this.usernameGenerator = usernameGenerator;
-    }
-
-    @Autowired
-    public void setPasswordGenerator(PasswordGenerator passwordGenerator) {
-        this.passwordGenerator = passwordGenerator;
+        this.trainingTypeDao = trainingTypeDao;
+        this.authenticationService = authenticationService;
+        this.accountSupport = accountSupport;
     }
 
     @Override
     public Trainer create(Trainer trainer) {
         if (trainer == null) {
-            log.error("Intento de crear un Trainer nulo");
-            throw new IllegalArgumentException("El Trainer no puede ser nulo");
+            throw new IllegalArgumentException("Trainer data is required");
         }
+        TrainingType specialization = Optional.ofNullable(trainer.getSpecialization())
+                .map(TrainingType::getId)
+                .flatMap(trainingTypeDao::findById)
+                .orElseThrow(() -> new IllegalArgumentException("Specialization is required and must exist"));
+        accountSupport.initializeNewUser(trainer.getUser());
+        trainer.setSpecialization(specialization);
+        Trainer saved = trainerDao.save(trainer);
+        log.info("Trainer profile created: {}", saved.getUser().getUsername());
+        return saved;
+    }
 
-        trainer.setUserId(nextId());
-        trainer.setUsername(usernameGenerator.generate(trainer.getFirstName(), trainer.getLastName()));
-        trainer.setPassword(passwordGenerator.generate());
-        trainer.setActive(true);
-
-        trainerDao.create(trainer);
-        log.info("Perfil de Trainer creado: ID {}, username {}", trainer.getUserId(), trainer.getUsername());
+    @Override
+    @Transactional(readOnly = true)
+    public Trainer getByUsername(String username, String password) {
+        Trainer trainer = authenticationService.authenticateTrainer(username, password);
+        Hibernate.initialize(trainer.getTrainees());
         return trainer;
     }
 
     @Override
-    public void update(Trainer trainer) {
+    public void changePassword(String username, String oldPassword, String newPassword) {
+        Trainer trainer = authenticationService.authenticateTrainer(username, oldPassword);
+        accountSupport.changePassword(trainer.getUser(), newPassword);
         trainerDao.update(trainer);
-        log.info("Perfil de Trainer actualizado");
+        log.info("Password changed for Trainer {}", username);
     }
 
     @Override
-    public Optional<Trainer> select(int id) {
-        log.debug("Consultando Trainer con ID {}", id);
-        return trainerDao.search(id);
+    public Trainer update(String username, String password, Trainer changes) {
+        Trainer trainer = authenticationService.authenticateTrainer(username, password);
+        if (changes == null) {
+            throw new IllegalArgumentException("Trainer data is required");
+        }
+        accountSupport.updateNames(trainer.getUser(), changes.getUser());
+        Trainer updated = trainerDao.update(trainer);
+        Hibernate.initialize(updated.getTrainees());
+        log.info("Trainer profile updated: {}", username);
+        return updated;
     }
 
     @Override
-    public List<Trainer> selectAll() {
-        log.debug("Consultando todos los Trainers");
-        return trainerDao.toList();
-    }
-
-    private int nextId() {
-        return trainerDao.toList().stream()
-                .mapToInt(Trainer::getUserId)
-                .max()
-                .orElse(0) + 1;
+    public void toggleActive(String username, String password) {
+        Trainer trainer = authenticationService.authenticateTrainer(username, password);
+        accountSupport.toggleActive(trainer.getUser());
+        trainerDao.update(trainer);
+        log.info("Trainer {} is now {}", username, trainer.getUser().isActive() ? "active" : "inactive");
     }
 }

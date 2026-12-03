@@ -1,46 +1,29 @@
 package com.gymcrm.util;
 
-import com.gymcrm.dao.TraineeDao;
-import com.gymcrm.dao.TrainerDao;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.gymcrm.dao.UserDao;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
 import java.util.Set;
 
 @Component
 public class UsernameGenerator {
 
-    private TraineeDao traineeDao;
-    private TrainerDao trainerDao;
+    private final UserDao userDao;
 
-    @Autowired
-    public void setTraineeDao(TraineeDao traineeDao) {
-        this.traineeDao = traineeDao;
-    }
-
-    @Autowired
-    public void setTrainerDao(TrainerDao trainerDao) {
-        this.trainerDao = trainerDao;
+    public UsernameGenerator(UserDao userDao) {
+        this.userDao = userDao;
     }
 
     public String generate(String firstName, String lastName) {
-        if (firstName == null || lastName == null) {
-            throw new IllegalArgumentException("El nombre y el apellido no pueden ser nulos");
-        }
-
         String base = firstName + "." + lastName;
-
-        Set<String> taken = new HashSet<>();
-        traineeDao.toList().forEach(t -> taken.add(t.getUsername()));
-        trainerDao.toList().forEach(t -> taken.add(t.getUsername()));
-
-        String username = base;
-        int serial = 0;
-        while (taken.contains(username)) {
-            serial++;
-            username = base + serial;
+        Set<String> existing = userDao.findUsernamesStartingWith(base);
+        if (!existing.contains(base)) {
+            return base;
         }
-        return username;
+        int serial = 1;
+        while (existing.contains(base + serial)) {
+            serial++;
+        }
+        return base + serial;
     }
 }

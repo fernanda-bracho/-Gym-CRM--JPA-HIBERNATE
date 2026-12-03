@@ -1,38 +1,52 @@
 package com.gymcrm.model;
 
-public class Trainee extends User {
-    private String dateOfBirth;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "trainees")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Trainee {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
     private String address;
 
+    @OneToOne(cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
 
-    public Trainee(String firstName, String lastName, String username, String password, boolean isActive,int userId) {
-        super(firstName, lastName, username, password, isActive, userId);
-        this.dateOfBirth = dateOfBirth;
-        this.address = address;
-    }
+    @ManyToMany
+    @JoinTable(
+            name = "trainee_trainer",
+            joinColumns = @JoinColumn(name = "trainee_id"),
+            inverseJoinColumns = @JoinColumn(name = "trainer_id"))
+    private Set<Trainer> trainers = new HashSet<>();
 
-    public Trainee() {
-    }
-
-    public String getAddress() {
-        return address;
-    }
-
-    public String getDateOfBirth() {
-        return dateOfBirth;
-    }
-
-    public void setAddress(String address) {
-        this.address = address;
-    }
-
-    public void setDateOfBirth(String dateOfBirth) {
-        this.dateOfBirth = dateOfBirth;
-    }
-
-    @Override
-    public void mensaje() {
-        System.out.println("SALUDO SOY UN OBJETO DEL TIPO TRAINEE");
-    }
+    @OneToMany(mappedBy = "trainee", cascade = CascadeType.REMOVE)
+    private Set<Training> trainings = new HashSet<>();
 }
-

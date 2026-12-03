@@ -1,28 +1,45 @@
 package com.gymcrm.model;
 
-public class Trainer extends User{
-    private String specialization;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+import java.util.HashSet;
+import java.util.Set;
 
-    public Trainer(String firstName, String lastName, String username,String password,boolean isActive,String specialization, int userId){
-        super (firstName,lastName,username,password,isActive,userId);
-        this.specialization = specialization;
-    }
+@Entity
+@Table(name = "trainers")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Trainer {
 
-    public Trainer (){}
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    public String getSpecialization() {
-        return specialization;
-    }
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "specialization_id", nullable = false)
+    private TrainingType specialization;
 
-    public void setSpecialization(String specialization) {
-        this.specialization = specialization;
-    }
+    @OneToOne(cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
 
-    @Override
-    public void mensaje() {
-        System.out.println("SALUDO SOY UN OBJETO DEL TIPO TRAINER");
-    }
+    @ManyToMany(mappedBy = "trainers")
+    private Set<Trainee> trainees = new HashSet<>();
+
+    @OneToMany(mappedBy = "trainer")
+    private Set<Training> trainings = new HashSet<>();
 }
-
-
